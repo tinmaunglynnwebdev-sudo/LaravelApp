@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Services\McpServerService;
+use App\Services\McpMonitorService;
 use Illuminate\Support\ServiceProvider;
 
 class McpServiceProvider extends ServiceProvider
@@ -18,7 +19,7 @@ class McpServiceProvider extends ServiceProvider
         );
 
         $this->app->singleton(McpServerService::class, function ($app) {
-            $service = new McpServerService();
+            $service = new McpServerService($app->make(McpMonitorService::class));
             
             // Register custom tools from config
             foreach (config('mcp.custom_tools', []) as $name => $tool) {

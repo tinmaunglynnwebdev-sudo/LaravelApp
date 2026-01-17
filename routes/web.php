@@ -13,7 +13,5 @@ Route::get('/welcome', function () {
 
 require_once __DIR__ . '/playground.php';
 
-Route::prefix('api')->group(function () {
-    require __DIR__ . '/api/playground.php';
-    require __DIR__ . '/api/mcp.php';
-});
+
+Route::get('/mcp-monitor', [App\Http\Controllers\McpMonitorController::class, 'index']);

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Services\McpMonitorService;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Http\Request;
@@ -13,8 +14,9 @@ class McpServerService
     private array $resources = [];
     private array $prompts = [];
 
-    public function __construct()
-    {
+    public function __construct(
+        private McpMonitorService $monitor
+    ) {
         $this->registerDefaultTools();
         $this->registerDefaultResources();
         $this->registerDefaultPrompts();
@@ -25,6 +27,7 @@ class McpServerService
      */
     public function handleRequest(Request $request): JsonResponse
     {
+        $startTime = microtime(true);
         $data = $request->json()->all();
         
         Log::info('MCP Request received', $data);
@@ -41,9 +44,31 @@ class McpServerService
                 default => $this->createErrorResponse(-32601, 'Method not found'),
             };
 
+            $responseTime = round((microtime(true) - $startTime) * 1000, 2);
+            
+            // Record successful request
+            $this->monitor->recordRequest([
+                'method' => $data['method'] ?? 'unknown',
+                'params' => $data['params'] ?? [],
+                'response_time' => $responseTime,
+                'status' => 'success'
+            ]);
+
             return response()->json($result);
         } catch (\Exception $e) {
+            $responseTime = round((microtime(true) - $startTime) * 1000, 2);
+            
             Log::error('MCP Error', ['error' => $e->getMessage()]);
+            
+            // Record failed request
+            $this->monitor->recordRequest([
+                'method' => $data['method'] ?? 'unknown',
+                'params' => $data['params'] ?? [],
+                'response_time' => $responseTime,
+                'status' => 'error',
+                'error' => $e->getMessage()
+            ]);
+
             return response()->json($this->createErrorResponse(-32603, $e->getMessage()));
         }
     }
